@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canlı Ders Takvimi</title>
+<style>:root{--ink:#1f2a37;--mut:#6b7280;--line:#e5e7eb;--bg:#f6f7f9;--acc:#0f766e;--accbg:#d9f2ee;--full:#eceef1;--clash:#fdecd8;--clashink:#9a5b13}*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}.wrap{max-width:460px;margin:0 auto;padding:16px 14px 40px}h1{font-size:20px;margin:6px 0 2px}.sub{color:var(--mut);font-size:14px;margin:0 0 14px}.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.who{font-weight:600}.tr{color:var(--mut);font-size:14px}.quota{margin-top:8px;padding:8px 10px;background:var(--accbg);border-radius:10px;font-size:14px;color:#064e47}.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dow{font-size:12px;color:var(--mut);text-align:center;padding-bottom:2px}.d{aspect-ratio:1/1.05;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer;color:var(--ink)}.d small{font-size:10px;line-height:1.1;margin-top:2px}.d.closed{background:transparent;border-color:transparent;color:#b8bcc4;cursor:default}.d.full{background:var(--full);color:#8a909b;cursor:not-allowed}.d.clash{background:var(--clash);color:var(--clashink);cursor:not-allowed}.d.sel{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}.d.empty{visibility:hidden}.leg{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin-top:10px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line)}.msg{font-size:14px;color:#9a3412;min-height:20px;margin:8px 0 0}.btn{display:block;width:100%;padding:14px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:600 16px inherit;text-align:center;text-decoration:none;cursor:pointer}.btn[aria-disabled=true]{background:#c7ccd3;pointer-events:none}.note{font-size:13px;color:var(--mut);margin-top:10px}select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font:inherit;background:#fff}.err{color:#9a3412}.done{background:var(--accbg);color:#064e47;border-radius:10px;padding:10px;font-size:14px;margin-top:10px}</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="sub">Yükleniyor…</p></div>
+<script>
+var FALLBACK=null;
+var GUNLER=["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+var GUNUZUN=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+var MONTHS=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+var D=null,ME=null,sel={},msg="",sentTip=false;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function qs(k){try{return new URLSearchParams(location.search).get(k)}catch(e){return null}}
+function load(){
+  var done=false;function go(d){if(done)return;done=true;D=d;init()}
+  try{fetch("data.json?v="+Date.now()).then(function(r){return r.json()}).then(go).catch(function(){go(FALLBACK)})}catch(e){go(FALLBACK)}
+  setTimeout(function(){go(FALLBACK)},4000)
+}
+function iso(y,m,d){return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
+function init(){
+  if(!D){document.getElementById("app").textContent="Takvim yüklenemedi, lütfen sayfayı yenileyin.";return}
+  var k=qs("hoca");
+  if(k&&D.hocalar[k]){ME=k;render();return}
+  var app=document.getElementById("app");app.textContent="";
+  var c=el("div","card");
+  c.appendChild(el("h1",null,"Canlı Ders Takvimi"));
+  if(k){c.appendChild(el("p","err","Bu bağlantı geçerli değil. Lütfen size gönderilen bağlantıyı kullanın."))}
+  else{c.appendChild(el("p","sub","Ad seçin (yalnızca önizleme):"));
+    var s=el("select");var o=el("option",null,"Seçin…");o.value="";s.appendChild(o);
+    Object.keys(D.hocalar).forEach(function(x){var op=el("option",null,D.hocalar[x].ad);op.value=x;s.appendChild(op)});
+    s.onchange=function(){if(s.value){ME=s.value;sel={};render()}};c.appendChild(s)}
+  app.appendChild(c)
+}
+function bookedOn(day){return D.dolu.filter(function(b){return b.gun===day})}
+function state(day,dow){
+  if(dow===0||dow===6)return{k:"closed",t:""};
+  if(D.tatiller[day])return{k:"closed",t:""};
+  var b=bookedOn(day),mine=D.hocalar[ME];
+  if(b.some(function(x){return x.hoca===ME}))return{k:"full",t:"sizde"};
+  if(b.length>=2)return{k:"full",t:"dolu"};
+  var other=mine.grup==="mutfak"?"sanat":(mine.grup==="sanat"?"mutfak":null);
+  if(other&&b.some(function(x){return D.hocalar[x.hoca]&&D.hocalar[x.hoca].grup===other}))return{k:"clash",t:"uygun değil"};
+  return{k:"open",t:""}
+}
+function render(){
+  var app=document.getElementById("app");app.textContent="";
+  var h=D.hocalar[ME],q=h.ders;
+  app.appendChild(el("h1",null,"Canlı ders günü seçimi"));
+  app.appendChild(el("p","sub",D.ayAdi));
+  var c=el("div","card");
+  c.appendChild(el("div","who",h.ad));c.appendChild(el("div","tr",h.egitim+" · "+h.saat));
+  c.appendChild(el("div","quota","Bu ay "+q+" canlı ders yapılacak. "+(q===1?"Bir":q+" ")+" gün seçin."));
+  app.appendChild(c);
+  var cal=el("div","card"),g=el("div","grid");
+  GUNLER.forEach(function(x){g.appendChild(el("div","dow",x))});
+  var p=D.ay.split("-"),y=+p[0],m=+p[1]-1,first=new Date(y,m,1),lead=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+  for(var i=0;i<lead;i++)g.appendChild(el("div","d empty"));
+  for(var d=1;d<=n;d++){(function(d){
+    var day=iso(y,m,d),dow=new Date(y,m,d).getDay(),s=state(day,dow),b=el("button","d "+(sel[day]?"sel":s.k));
+    b.type="button";b.appendChild(el("span",null,String(d)));
+    if(sel[day])b.appendChild(el("small",null,"seçildi"));else if(s.t)b.appendChild(el("small",null,s.t));
+    if(s.k==="open")b.onclick=function(){toggle(day)};
+    else if(sel[day])b.onclick=function(){toggle(day)};
+    else b.disabled=(s.k==="closed");
+    g.appendChild(b)})(d)}
+  cal.appendChild(g);
+  var l=el("div","leg");
+  [["#fff","Boş"],["var(--acc)","Seçtiğiniz"],["var(--full)","Dolu"],["var(--clash)","Uygun değil"]].forEach(function(x){var s=el("span");var i=el("i");i.style.background=x[0];s.appendChild(i);s.appendChild(document.createTextNode(x[1]));l.appendChild(s)});
+  cal.appendChild(l);cal.appendChild(el("p","msg",msg));app.appendChild(cal);
+  var keys=Object.keys(sel),ok=keys.length===q,a=el("a","btn","WhatsApp ile gönder");
+  if(ok&&D.whatsapp){a.href="https://wa.me/"+D.whatsapp+"?text="+encodeURIComponent(mesaj(keys));a.target="_blank";a.rel="noopener";a.onclick=function(){sentTip=true;render()}}
+  else a.setAttribute("aria-disabled","true");
+  app.appendChild(a);
+  if(!D.whatsapp)app.appendChild(el("p","note","Önizleme: WhatsApp numarası henüz tanımlanmadı, gönder düğmesi çalışmaz."));
+  if(sentTip)app.appendChild(el("div","done","WhatsApp açıldı. Mesajı göndermeyi unutmayın. Seçiminiz koordinatör onaylayınca kesinleşir ve Zoom bağlantınız gönderilir."));
+  app.appendChild(el("p","note","Günde en fazla 2 eğitim yapılır. Hafta sonu ve resmî tatillerde ders yoktur. Aşçılık/Pastacılık ile Sanat/Müzik eğitimleri aynı gün yapılmaz."))
+}
+function toggle(day){
+  var q=D.hocalar[ME].ders;msg="";
+  if(sel[day]){delete sel[day]}
+  else{if(Object.keys(sel).length>=q){msg="Bu ay "+q+" ders yapılacak. Yeni gün seçmek için önce seçtiğiniz günü kaldırın.";render();return}sel[day]=1}
+  sentTip=false;render()
+}
+function mesaj(keys){
+  var h=D.hocalar[ME],t=keys.sort().map(function(k){var p=k.split("-"),dt=new Date(+p[0],+p[1]-1,+p[2]);return +p[2]+" "+MONTHS[+p[1]-1]+" "+GUNUZUN[dt.getDay()]+" "+h.saat}).join(", ");
+  return "Merhaba, "+h.ad+" ("+h.egitim+") "+D.ayAdi+" canlı ders günü seçimim: "+t+"."
+}
+load();
+</script>
+</body>
+</html>
