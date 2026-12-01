@@ -39,7 +39,7 @@ function init(){
 function bookedOn(day){return D.dolu.filter(function(b){return b.gun===day})}
 function state(day,dow){
   if(dow===0||dow===6)return{k:"closed",t:""};
-  if(D.tatiller[day])return{k:"closed",t:""};
+  if(D.tatiller[day])return{k:"closed",t:""};var T=new Date();if(day<=iso(T.getFullYear(),T.getMonth(),T.getDate()))return{k:"closed",t:""};
   var b=bookedOn(day),mine=D.hocalar[ME];
   if(b.some(function(x){return x.hoca===ME}))return{k:"full",t:"sizde"};
   if(b.length>=2)return{k:"full",t:"dolu"};
@@ -51,14 +51,14 @@ function render(){
   var app=document.getElementById("app");app.textContent="";
   var h=D.hocalar[ME],q=h.ders;
   app.appendChild(el("h1",null,"Canlı ders günü seçimi"));
-  app.appendChild(el("p","sub",D.ayAdi));
+  app.appendChild(el("p","sub",h.ayAdi||D.ayAdi));
   var c=el("div","card");
   c.appendChild(el("div","who",h.ad));c.appendChild(el("div","tr",h.egitim+" · "+h.saat));
-  c.appendChild(el("div","quota","Bu ay "+q+" canlı ders yapılacak. "+(q===1?"Bir":q+" ")+" gün seçin."));
+  c.appendChild(el("div","quota","Bu ay "+q+" canlı ders yapılacak. "+(q===1?"Bir gün":q+" gün")+" seçin."));
   app.appendChild(c);
   var cal=el("div","card"),g=el("div","grid");
   GUNLER.forEach(function(x){g.appendChild(el("div","dow",x))});
-  var p=D.ay.split("-"),y=+p[0],m=+p[1]-1,first=new Date(y,m,1),lead=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+  var p=(h.ay||D.ay).split("-"),y=+p[0],m=+p[1]-1,first=new Date(y,m,1),lead=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
   for(var i=0;i<lead;i++)g.appendChild(el("div","d empty"));
   for(var d=1;d<=n;d++){(function(d){
     var day=iso(y,m,d),dow=new Date(y,m,d).getDay(),s=state(day,dow),b=el("button","d "+(sel[day]?"sel":s.k));
@@ -88,7 +88,7 @@ function toggle(day){
 }
 function mesaj(keys){
   var h=D.hocalar[ME],t=keys.sort().map(function(k){var p=k.split("-"),dt=new Date(+p[0],+p[1]-1,+p[2]);return +p[2]+" "+MONTHS[+p[1]-1]+" "+GUNUZUN[dt.getDay()]+" "+h.saat}).join(", ");
-  return "Merhaba, "+h.ad+" ("+h.egitim+") "+D.ayAdi+" canlı ders günü seçimim: "+t+"."
+  return "Merhaba, "+h.ad+" ("+h.egitim+") "+(h.ayAdi||D.ayAdi)+" canlı ders günü seçimim: "+t+"."
 }
 load();
 </script>
