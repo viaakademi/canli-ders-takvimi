@@ -42,7 +42,7 @@ function state(day,dow){
   if(D.tatiller[day])return{k:"closed",t:""};var T=new Date();if(day<=iso(T.getFullYear(),T.getMonth(),T.getDate()))return{k:"closed",t:""};
   var b=bookedOn(day),mine=D.hocalar[ME];
   if(b.some(function(x){return x.hoca===ME}))return{k:"full",t:"sizde"};
-  if(b.length>=2)return{k:"full",t:"dolu"};
+  if(b.length>=1)return{k:"full",t:"dolu"};
   var other=mine.grup==="mutfak"?"sanat":(mine.grup==="sanat"?"mutfak":null);
   if(other&&b.some(function(x){return D.hocalar[x.hoca]&&D.hocalar[x.hoca].grup===other}))return{k:"clash",t:"uygun değil"};
   return{k:"open",t:""}
@@ -78,7 +78,7 @@ function render(){
   app.appendChild(a);
   if(!D.whatsapp)app.appendChild(el("p","note","Önizleme: WhatsApp numarası henüz tanımlanmadı, gönder düğmesi çalışmaz."));
   if(sentTip)app.appendChild(el("div","done","WhatsApp açıldı. Mesajı göndermeyi unutmayın. Seçiminiz koordinatör onaylayınca kesinleşir ve Zoom bağlantınız gönderilir."));
-  app.appendChild(el("p","note","Günde en fazla 2 eğitim yapılır. Hafta sonu ve resmî tatillerde ders yoktur. Aşçılık/Pastacılık ile Sanat/Müzik eğitimleri aynı gün yapılmaz."))
+  app.appendChild(el("p","note","Her gün yalnızca bir eğitmen ders yapar; seçilen gün diğer eğitmenler için kapanır. Hafta sonu ve resmî tatillerde ders yoktur. Aşçılık/Pastacılık ile Sanat/Müzik eğitimleri aynı gün yapılmaz."))
 }
 function toggle(day){
   var q=D.hocalar[ME].ders;msg="";
