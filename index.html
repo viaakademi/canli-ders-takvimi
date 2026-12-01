@@ -13,13 +13,30 @@ var FALLBACK=null;
 var GUNLER=["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
 var GUNUZUN=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
 var MONTHS=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
-var D=null,ME=null,sel={},msg="",sentTip=false;
+var D=null,ME=null,sel={},msg="",sentTip=false,busy=false;
+var API="https://script.google.com/macros/s/AKfycbw8oIqY9EakNhFP424w3YBzNp0dsvK3Tc_VIQ5xKRaFbx_r0TVRtOC4sek2MdTM8Rg4Yg/exec";
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function qs(k){try{return new URLSearchParams(location.search).get(k)}catch(e){return null}}
 function load(){
-  var done=false;function go(d){if(done)return;done=true;D=d;init()}
+  var done=false;function go(d){if(done)return;done=true;D=d;birlestir(init)}
   try{fetch("data.json?v="+Date.now()).then(function(r){return r.json()}).then(go).catch(function(){go(FALLBACK)})}catch(e){go(FALLBACK)}
   setTimeout(function(){go(FALLBACK)},4000)
+}
+function addDolu(l){if(!D||!l)return;l.forEach(function(x){if(!D.dolu.some(function(b){return b.gun===x.gun&&b.hoca===x.hoca}))D.dolu.push({gun:x.gun,hoca:x.hoca})})}
+function birlestir(cb){var f=false;function fin(){if(f)return;f=true;cb()}
+  if(!D){fin();return}
+  try{fetch(API+"?islem=liste&v="+Date.now()).then(function(r){return r.json()}).then(function(r){if(r&&r.dolu)addDolu(r.dolu)}).catch(function(){}).then(fin)}catch(e){fin()}
+  setTimeout(fin,5000)}
+function gonder(keys){
+  if(busy)return;busy=true;msg="Kaydediliyor…";render();
+  var h=D.hocalar[ME],days=keys.slice().sort();
+  var url=API+"?islem=sec&hoca="+encodeURIComponent(ME)+"&gunler="+encodeURIComponent(days.join(","))+"&ad="+encodeURIComponent(h.ad)+"&egitim="+encodeURIComponent(h.egitim);
+  fetch(url).then(function(r){return r.json()}).then(function(r){
+    busy=false;
+    if(r&&r.ok){addDolu(r.dolu);msg="";sentTip=true;render();setTimeout(function(){location.href="https://wa.me/"+D.whatsapp+"?text="+encodeURIComponent(mesaj(keys))},600)}
+    else if(r&&r.hata==="dolu"){addDolu(r.dolu);(r.cakisan||[]).forEach(function(g){delete sel[g]});msg="Seçtiğiniz gün az önce başka bir eğitmen tarafından alındı. Lütfen başka bir gün seçin.";sentTip=false;render()}
+    else{msg="Kaydedilemedi, lütfen tekrar deneyin.";render()}
+  }).catch(function(){busy=false;msg="Bağlantı kurulamadı, lütfen tekrar deneyin.";render()})
 }
 function iso(y,m,d){return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
 function init(){
@@ -73,11 +90,11 @@ function render(){
   [["#fff","Boş"],["var(--acc)","Seçtiğiniz"],["var(--full)","Dolu"],["var(--clash)","Uygun değil"]].forEach(function(x){var s=el("span");var i=el("i");i.style.background=x[0];s.appendChild(i);s.appendChild(document.createTextNode(x[1]));l.appendChild(s)});
   cal.appendChild(l);cal.appendChild(el("p","msg",msg));app.appendChild(cal);
   var keys=Object.keys(sel),ok=keys.length===q,a=el("a","btn","WhatsApp ile gönder");
-  if(ok&&D.whatsapp){a.href="https://wa.me/"+D.whatsapp+"?text="+encodeURIComponent(mesaj(keys));a.target="_blank";a.rel="noopener";a.onclick=function(){sentTip=true;render()}}
+  if(ok&&D.whatsapp){a.href="#";a.onclick=function(ev){ev.preventDefault();gonder(keys)}}
   else a.setAttribute("aria-disabled","true");
   app.appendChild(a);
   if(!D.whatsapp)app.appendChild(el("p","note","Önizleme: WhatsApp numarası henüz tanımlanmadı, gönder düğmesi çalışmaz."));
-  if(sentTip)app.appendChild(el("div","done","WhatsApp açıldı. Mesajı göndermeyi unutmayın. Seçiminiz koordinatör onaylayınca kesinleşir ve Zoom bağlantınız gönderilir."));
+  if(sentTip)app.appendChild(el("div","done","Seçiminiz kaydedildi, WhatsApp açılıyor. Mesajı göndermeyi unutmayın. Seçiminiz koordinatör onaylayınca kesinleşir ve Zoom bağlantınız gönderilir."));
   app.appendChild(el("p","note","Her gün yalnızca bir eğitmen ders yapar; seçilen gün diğer eğitmenler için kapanır. Hafta sonu ve resmî tatillerde ders yoktur. Aşçılık/Pastacılık ile Sanat/Müzik eğitimleri aynı gün yapılmaz."))
 }
 function toggle(day){
